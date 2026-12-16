@@ -18,8 +18,9 @@ function roundToCents(amount) {
  * No code or an unknown code means no discount.
  */
 function getDiscountRate(discountCode) {
-  if (typeof discountCode !== 'string' || discountCode.trim() === '') return 0;
-  return DISCOUNT_CODES[discountCode.trim().toUpperCase()] ?? 0;
+  if (typeof discountCode !== 'string') return 0;
+  const key = discountCode.trim().toUpperCase();
+  return Object.hasOwn(DISCOUNT_CODES, key) ? DISCOUNT_CODES[key] : 0;
 }
 
 /**
