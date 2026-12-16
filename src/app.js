@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('./db');
+const logger = require('./logger');
 const ordersController = require('./controllers/ordersController');
 const dataController = require('./controllers/dataController');
 
@@ -10,8 +11,8 @@ app.get('/health', async (req, res) => {
   try {
     await db.query('SELECT 1');
     res.json({ status: 'ok' });
-  } catch (e) {
-    res.status(500).json({ status: 'error' });
+  } catch {
+    res.status(503).json({ status: 'error', db: 'unreachable' });
   }
 });
 
@@ -28,7 +29,7 @@ app.use((err, req, res, next) => {
   if (err.status && err.status < 500) {
     return res.status(err.status).json({ error: err.message, ...(err.details && { details: err.details }) });
   }
-  console.error(err);
+  logger.error('Unhandled error', { error: err.message, stack: err.stack, path: req.path });
   res.status(500).json({ error: 'Internal Server Error' });
 });
 

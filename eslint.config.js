@@ -26,7 +26,7 @@ module.exports = [
     rules: { 'max-lines-per-function': 'off' },
   },
   {
-    files: ['src/server.js', 'scripts/**/*.js'],
+    files: ['src/server.js', 'src/logger.js', 'scripts/**/*.js'],
     rules: { 'no-console': 'off' },
   },
 ];
