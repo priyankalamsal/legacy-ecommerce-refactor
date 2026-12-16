@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS order_items (
   unit_price NUMERIC(10, 2)
 );
 
+-- Foreign keys are not indexed automatically in PostgreSQL; this index keeps
+-- the orders/items join fast as the tables grow.
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
+
 -- Last line of defence against overselling: the database itself refuses
 -- any write that would push stock below zero.
 DO $$
