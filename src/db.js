@@ -1,11 +1,13 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
-var pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://admin:admin123@localhost:5432/shop',
-});
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is not set. Copy .env.example to .env.');
+}
 
-// query counter used by the ops dashboard
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+
+// Counts every query issued through this module (used by the N+1 tests).
 let queryCount = 0;
 
 async function query(text, params) {
