@@ -18,5 +18,6 @@ app.get('/health', async (req, res) => {
 app.post('/orders', ordersController.checkout);
 app.get('/orders', ordersController.listOrders);
 app.post('/process-data', dataController.processData);
+app.get('/metrics/memory', dataController.memoryUsage);
 
 module.exports = app;

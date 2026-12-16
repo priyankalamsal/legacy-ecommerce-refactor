@@ -1,32 +1,46 @@
-const EventEmitter = require('events');
+// Recent results kept for the audit screen. Bounded so memory stays flat
+// no matter how many requests the service handles.
+const MAX_RECENT_RESULTS = 100;
+const recentResults = [];
 
-var bus = new EventEmitter();
-// keep the last 100 results for the audit screen
-var processedCache = [];
-
-function summarize(records) {
-  var count = 0, qty = 0, revenue = 0;
-  for (var i = 0; i < records.length; i++) {
-    count++;
-    qty += records[i].qty;
-    revenue += records[i].qty * records[i].price;
-  }
-  return { count: count, totalQty: qty, revenue: Math.round(revenue * 100) / 100 };
+function roundToCents(amount) {
+  return Math.round(amount * 100) / 100;
 }
 
+function summarize(records) {
+  let totalQty = 0;
+  let revenue = 0;
+  for (const { qty, price } of records) {
+    totalQty += qty;
+    revenue += qty * price;
+  }
+  return { count: records.length, totalQty, revenue: roundToCents(revenue) };
+}
+
+function remember(result) {
+  // Store only the small summary, never the caller's (possibly large) payload.
+  recentResults.push({ result, at: Date.now() });
+  if (recentResults.length > MAX_RECENT_RESULTS) recentResults.shift();
+}
+
+/**
+ * Summarizes a batch of records. Synchronous and allocation-bounded: the
+ * legacy version registered a new EventEmitter listener per call that was
+ * never removed, so every call re-ran all previous listeners and the cache
+ * grew quadratically until the process was OOM-killed.
+ */
 function processData(payload) {
-  return new Promise(function (resolve) {
-    bus.on('processed', function (result) {
-      processedCache.push({ payload: payload, result: result, at: Date.now() });
-      resolve(result);
-    });
-    var result = summarize(payload.records);
-    bus.emit('processed', result);
-  });
+  const result = summarize(payload.records);
+  remember(result);
+  return result;
+}
+
+function getRecentResults() {
+  return [...recentResults];
 }
 
 function getStats() {
-  return { listeners: bus.listenerCount('processed'), cacheSize: processedCache.length };
+  return { listeners: 0, cacheSize: recentResults.length };
 }
 
-module.exports = { processData, getStats };
+module.exports = { processData, getStats, getRecentResults, MAX_RECENT_RESULTS };
