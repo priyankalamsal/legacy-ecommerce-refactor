@@ -21,3 +21,12 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity INTEGER NOT NULL,
   unit_price NUMERIC(10, 2)
 );
+
+-- Last line of defence against overselling: the database itself refuses
+-- any write that would push stock below zero.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'products_stock_nonnegative') THEN
+    ALTER TABLE products ADD CONSTRAINT products_stock_nonnegative CHECK (stock >= 0);
+  END IF;
+END $$;
